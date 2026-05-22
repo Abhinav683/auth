@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const log = require('./logger');
+const log = require('../utils/logger');
 
 const dbConnection = async () => {
     try {
