@@ -5,6 +5,7 @@ const jwt = require("jsonwebtoken");
 const userDAO = require("../dao/uerDAO");
 
 const authMiddleware = (err, req, res, next) => {
+    console.log("middle")
     let token;
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
         token = req.headers.authorization.split(' ')[1];
@@ -16,21 +17,19 @@ const authMiddleware = (err, req, res, next) => {
     if (!token) {
         throw new ApiError(API_MESSAGES.AUTH.ERRORS.TOKEN_REQUIRED, http_status.UNAUTHORIZED)
     }
+    console.log(token)
     try {
         const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-
-        const currentUser = userDAO.findById(decoded.userId);
-
+console.log(decoded,"decode")
+        const currentUser = userDAO.findById(decoded._id);
+        console.log(currentUser,"CUSER")
         if (!currentUser) {
             throw new ApiError('The account associated with this session no longer exists.', http_status.UNAUTHORIZED);
         }
         if (currentUser.status === 'suspended') {
             throw new ApiError('Your account has been suspended. Please contact support.', http_status.FORBIDDEN);
         }
-        req.user = {
-            id: currentUser._id,
-            role: currentUser.role,
-        };
+        req.user = user
 
         return next();
     }

@@ -1,7 +1,7 @@
 const API_MESSAGES = {
   USER: {
     ERRORS: {
-      NOT_FOUND: 'User profile not found.',
+      NOT_FOUND: 'User not found.',
       SUSPENDED: 'This user account has been suspended.',
       EMAIL_EXISTS: 'An account with this email already exists.',
       INVALID_PAYLOAD: 'No valid fields provided for modification.',

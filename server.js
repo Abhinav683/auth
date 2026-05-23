@@ -5,10 +5,12 @@ const logger = require('./src/utils/logger');
 const errorHandler = require('./src/middleware/error.middleware');
 const dbConnection = require('./src/config/db');
 const masterRouter = require('./src/routes/v1');
+const cookieParser = require("cookie-parser");
 
 const app = express();
 app.use(reateLimiter)
 app.use(express.json());
+app.use(cookieParser());
 
 dbConnection();
 

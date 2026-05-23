@@ -5,7 +5,7 @@ const { API_MESSAGES } = require("../constants/apiMessages");
 const User = require("../models/user/user.model");
 const bcrypt = require("bcryptjs");
 const userDAO = require("../dao/uerDAO");
-
+const generateTokens = require("../utils/generateTokens")
 class AuthService {
     registerUser = async (data) => {
         const { email, password, username, phone } = data;
@@ -25,8 +25,7 @@ class AuthService {
             );
         }
         const hashedPassword = await bcrypt.hash(password, 10);
-        data.password = hashedPassword;
-        const newUser = await authDAO.createUser(data);
+        const newUser = await authDAO.createUser(data,hashedPassword);
         
         return await userDAO.findById(newUser._id);
     };
@@ -47,18 +46,22 @@ class AuthService {
                 http_status.BAD_REQUEST
             );
         }
-        const pass = await authDAO.checkPassword(password);
-
-        if (!pass) {
+        const isValid = await user.isPasswordCorrect(password);
+        if (!isValid) {
             throw new ApiError(
                 API_MESSAGES.AUTH.ERRORS.PASSWORD_INCORRECT,
                 http_status.BAD_REQUEST
             );
         }
-        const { accessToken, refreshToken } = generateTokens(user);
-
+        const { accessToken, refreshToken } = await generateTokens(user._id);
+        if(!accessToken || !refreshToken)
+        {
+            throw new ApiError(http_status.BAD_REQUEST,API_MESSAGES.AUTH.ERRORS.TOKEN_INVALID)
+        }
+        const logedinUser = user.toObject();
+        delete logedinUser.password;
         return {
-            user,
+            user:logedinUser,
             accessToken,
             refreshToken
         };
@@ -73,10 +76,10 @@ class AuthService {
         const user = await userDAO.findById(userId);
         if(!user){
             throw new ApiError(API_MESSAGES.USER.ERRORS.NOT_FOUND,http_status.NOT_FOUND)
-        }
+        };
         
-        const pass = await authDAO.checkPassword(oldPassword);
-        if(pass){
+        const isValid = await user.isPasswordCorrect(oldPassword);   
+             if(isValid){
               throw new ApiError(API_MESSAGES.AUTH.ERRORS.SAME_PASSWORD,http_status.BAD_REQUEST)
         }
          const updatedData = await authDAO.updatePassword(newPassword,userId);
