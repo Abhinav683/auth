@@ -7,9 +7,10 @@ class UserController {
         try {
 
             const userId = req.user.id;
-            const res = await userService.getUserProfile(userId)
+            const user = await userService.getUserProfile(userId)
             return res.status(http_status.OK).json({
                 status: 'success',
+                message:"User profile retrieved successfully.",
                 data: { user }
             });
         } catch (error) {

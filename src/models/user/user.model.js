@@ -1,15 +1,10 @@
 const mongoose = require("mongoose");
-const {USER_ROLES, ACCOUNT_STATUS} = require("../../constants/userRole");
-const { v4: uuid } = require("uuid");
+const bcrypt = require("bcryptjs");
+const jet = require("jsonwebtoken")
+const { USER_ROLES, ACCOUNT_STATUS } = require("../../constants/userRole");
 
 const userSchema = new mongoose.Schema(
     {
-        id: {
-            type: String,
-            default: uuid,
-            unique: true,
-        },
-
         username: {
             type: String,
             required: true,
@@ -18,7 +13,7 @@ const userSchema = new mongoose.Schema(
             minlength: 3,
             maxlength: 30,
         },
-        phone:{
+        phone: {
             type: String,
             required: true,
             unique: true,
@@ -37,7 +32,6 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             minlength: 8,
-            select: false,
         },
 
         bio: {
@@ -52,8 +46,8 @@ const userSchema = new mongoose.Schema(
         },
 
         accountStatus: {
-             type: String,
-            enum:Object.values(ACCOUNT_STATUS),
+            type: String,
+            enum: Object.values(ACCOUNT_STATUS),
             default: ACCOUNT_STATUS.PENDING,
         },
 
@@ -63,13 +57,12 @@ const userSchema = new mongoose.Schema(
 
         lastLogin: {
             type: Date,
-            default: Date.now,
         },
 
 
         role: {
             type: String,
-            enum:Object.values(USER_ROLES),
+            enum: Object.values(USER_ROLES),
             default: USER_ROLES.USER,
         },
 
@@ -89,3 +82,47 @@ const userSchema = new mongoose.Schema(
 const User = mongoose.model("User", userSchema);
 
 module.exports = User;
+
+
+
+
+
+
+userSchema.pre("save", async function (next) {
+    if (!this.isModified("password")) {
+        return next();
+    }
+    this.password = await bcrypt.hash(this.password, 10);
+
+    next();
+});
+
+userSchema.methods.isPasswordCorrect = async function (password) {
+    return await bcrypt.compare(password, this.password);
+};
+
+userSchema.methods.generateAccessToken = async function (userId) {
+    return jwt.sign(
+        { userId },
+        process.env.ACCESS_TOKEN_SECRET,
+        {
+            expiresIn: process.env.ACCESS_TOKEN_EXPIRY,
+
+        }
+
+    )
+}
+
+userSchema.methods.generateRefreshToken = async function (userId) {
+    return jwt.sign(
+        { userId },
+        process.env.REFRESH_TOKEN_SECRET,
+        {
+            expiresIn: process.env.REFRESH_TOKEN_EXPIRY,
+
+        }
+
+    )
+
+ 
+}
